@@ -42,7 +42,38 @@ class ReportControlsTest(unittest.TestCase):
         search.fill("missing")
         self.assertTrue(button.is_disabled())
 
+    def test_filter_match_count(self):
+        self.render("stdout stdout", "stderr")
+        search = self.page.get_by_role("searchbox")
+        count = self.page.get_by_role("status")
+        empty = self.page.locator("#empty")
+        self.assertEqual(count.count(), 1)
+        self.assertEqual(count.inner_text(), "2 of 2 changes")
+        search.fill("stdout")
+        self.assertEqual(count.inner_text(), "1 of 2 changes")
+        self.assertTrue(search.evaluate("el => el === document.activeElement"))
+
+        search.fill("missing")
+        self.assertEqual(count.inner_text(), "0 of 2 changes")
+        self.assertEqual(empty.inner_text(), "No matches for this filter.")
+        self.assertNotEqual(empty.get_attribute("role"), "status")
+        count.evaluate("""el => {
+          window.countUpdates = 0;
+          new MutationObserver(() => window.countUpdates++).observe(el, {childList: true, characterData: true, subtree: true});
+        }""")
+        search.fill("still missing")
+        self.assertEqual(count.inner_text(), "0 of 2 changes")
+        self.assertEqual(self.page.evaluate("window.countUpdates"), 0)
+
+        search.fill("")
+        self.assertEqual(count.inner_text(), "2 of 2 changes")
+        self.assertTrue(empty.is_hidden())
+        self.assertTrue(search.evaluate("el => el === document.activeElement"))
+
     def test_no_changes(self):
         self.render()
         self.assertTrue(self.page.locator("#controls").is_hidden())
         self.assertTrue(self.page.locator("#empty").is_visible())
+        self.assertEqual(self.page.locator("#empty").inner_text(), "No output, file or exit differences.")
+        self.assertTrue(self.page.locator("#match-count").is_hidden())
+        self.assertEqual(self.page.get_by_role("status").inner_text(), "No output, file or exit differences.")

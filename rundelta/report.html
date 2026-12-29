@@ -46,6 +46,7 @@ input,button{font:inherit;font-size:14px;border:1px solid #cdd5e5;background:whi
 button,summary{cursor:pointer}
 button:hover,summary:hover{background:#f0f2fc}
 input{width:min(55vw,245px)}
+#match-count{display:inline-block;white-space:nowrap}
 summary{padding:16px 18px;overflow-wrap:anywhere}
 b{display:inline-block;margin:0 12px 0 8px;font:600 12px var(--mono);padding:4px 8px;border-radius:5px;background:#eeedff;color:var(--accent)}
 .added,.plus{color:#06634a;background:#dff9ef}
@@ -69,7 +70,7 @@ $warnings
 <thead><tr><th>Metric</th><th class="bars">Relative magnitude</th><th>Before</th><th>After</th><th>Change</th></tr></thead>
 <tbody>$rows</tbody></table></section>
 <div class="tools"><h2>Output, file &amp; exit changes ($count)</h2>
-<div id="controls"><input type="search" aria-label="Filter changes" placeholder="Filter by file or text"> <button>Expand all</button></div></div>
+<div id="controls"><input type="search" aria-label="Filter changes" placeholder="Filter by file or text"> <button>Expand all</button> <small id="match-count" role="status"></small></div></div>
 <section>$details<div id="empty" role="status" hidden></div></section>
 <footer>CPU time and peak resident memory are sampled across the process tree. Brief runs may have missing samples. Changes in custom metrics are absolute. Each comparison uses a single execution per run.</footer>
 </main>
@@ -78,6 +79,7 @@ const entries = Array.from(document.querySelectorAll('details'));
 const search = document.querySelector('input');
 const button = document.querySelector('button');
 const empty = document.querySelector('#empty');
+const matchCount = document.querySelector('#match-count');
 function shouldExpand() {
   return entries.some(el => !el.hidden && !el.open);
 }
@@ -88,7 +90,12 @@ function updateButton() {
 function filter() {
   const query = search.value.toLowerCase();
   entries.forEach(el => {el.hidden = !el.textContent.toLowerCase().includes(query)});
-  empty.hidden = entries.some(el => !el.hidden);
+  const visible = entries.filter(el => !el.hidden).length;
+  empty.hidden = visible > 0;
+  const message = visible + ' of ' + entries.length + ' changes';
+  if (entries.length && matchCount.textContent !== message) {
+    matchCount.textContent = message;
+  }
   updateButton();
   empty.textContent = entries.length ? 'No matches for this filter.' : 'No output, file or exit differences.';
 }
@@ -100,6 +107,7 @@ button.addEventListener('click', () => {
   updateButton();
 });
 document.querySelector('#controls').hidden = !entries.length;
+if (entries.length) empty.removeAttribute('role');
 filter();
 </script>
 </body></html>
